@@ -88,7 +88,7 @@
     <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] hidden px-4 py-2.5 rounded-full bg-gray-900 text-white text-sm font-medium shadow-lg transition-all"></div>
 
     <!-- Główna zawartość -->
-    <main id="app-content" class="flex-1 overflow-y-auto pb-28 px-4 pt-5 no-scrollbar"></main>
+    <main id="app-content" class="flex-1 overflow-y-auto pb-36 px-4 pt-5 no-scrollbar"></main>
 
     <!-- Dolna nawigacja + FAB -->
     <div class="fixed sm:absolute bottom-5 left-0 right-0 px-4 flex items-center justify-between gap-3 z-40 pointer-events-none">
@@ -195,6 +195,7 @@
                 <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Częstotliwość</label>
                 <select id="f-freq" class="w-full px-3.5 py-3 rounded-2xl bg-gray-50 border border-gray-200 focus:border-brand outline-none text-sm font-medium">
                   <option value="miesięcznie">Miesięcznie</option>
+                  <option value="co 2 miesiące">Co 2 miesiące</option>
                   <option value="rocznie">Rocznie</option>
                   <option value="kwartalnie">Kwartalnie</option>
                   <option value="tygodniowo">Tygodniowo</option>
@@ -214,6 +215,12 @@
                 <option value="Revolut / PayPal">Revolut / PayPal</option>
                 <option value="Gotówka">Gotówka</option>
               </select>
+            </div>
+
+            <!-- Link do płatności -->
+            <div>
+              <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Link do płatności (opcjonalnie)</label>
+              <input type="url" id="f-payurl" placeholder="https://..." class="w-full px-4 py-3 rounded-2xl bg-gray-50 border border-gray-200 focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none text-sm font-medium" />
             </div>
 
             <div class="bg-gray-50 rounded-2xl p-4 space-y-3 border border-gray-100">
@@ -248,6 +255,7 @@
                 <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Częstotliwość</label>
                 <select id="f-income-freq" class="w-full px-3.5 py-3 rounded-2xl bg-gray-50 border border-gray-200 focus:border-brand outline-none text-sm font-medium">
                   <option value="miesięcznie">Miesięcznie</option>
+                  <option value="co 2 miesiące">Co 2 miesiące</option>
                   <option value="jednorazowo">Jednorazowo</option>
                   <option value="kwartalnie">Kwartalnie</option>
                   <option value="rocznie">Rocznie</option>
@@ -338,16 +346,16 @@
     const DAYS_SHORT = ['pon.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.', 'niedz.'];
 
     const DEFAULT_ITEMS = [
-      { id: '1', name: 'Ubezpieczenie OC', amount: 1499, category: 'Ubezpieczenie', freq: 'rocznie', date: '2026-12-18', active: true, paid: false, payment: 'Przelew' },
-      { id: '2', name: 'Sprzątanie (co tydzień)', amount: 450, category: 'Dom', freq: 'tygodniowo', date: '2026-12-27', active: true, paid: false, payment: 'Gotówka' },
-      { id: '3', name: 'Adobe Creative', amount: 239, category: 'Subskrypcja', freq: 'miesięcznie', date: '2026-12-19', active: true, paid: true, payment: 'Karta' },
-      { id: '4', name: 'Przegląd techniczny', amount: 200, category: 'Pojazd', freq: 'rocznie', date: '2026-12-21', active: true, paid: true, payment: 'Karta' },
-      { id: '5', name: 'Karnet na siłownię', amount: 129, category: 'Zdrowie/Sport', freq: 'miesięcznie', date: '2026-12-17', active: true, paid: false, payment: 'Polecenie zapłaty' },
-      { id: '6', name: 'Abonament telefoniczny', amount: 79, category: 'Subskrypcja', freq: 'miesięcznie', date: '2026-12-24', active: true, paid: false, payment: 'Przelew' },
-      { id: '7', name: 'Netflix', amount: 49, category: 'Subskrypcja', freq: 'miesięcznie', date: '2026-12-18', active: true, paid: true, payment: 'Karta' },
-      { id: '8', name: 'Abonament RTV', amount: 27.30, category: 'Media', freq: 'miesięcznie', date: '2026-12-28', active: true, paid: false, payment: 'Przelew' },
-      { id: '9', name: 'Spotify Family', amount: 23.99, category: 'Subskrypcja', freq: 'miesięcznie', date: '2026-12-20', active: true, paid: false, payment: 'Karta' },
-      { id: '10', name: 'Kanał YouTube Premium', amount: 25.99, category: 'Subskrypcja', freq: 'miesięcznie', date: '2026-11-15', active: false, paid: false, payment: 'Karta' }
+      { id: '1', name: 'Ubezpieczenie OC', amount: 1499, category: 'Ubezpieczenie', freq: 'rocznie', date: '2026-12-18', active: true, paid: false, payment: 'Przelew', payUrl: '' },
+      { id: '2', name: 'Sprzątanie (co tydzień)', amount: 450, category: 'Dom', freq: 'tygodniowo', date: '2026-12-27', active: true, paid: false, payment: 'Gotówka', payUrl: '' },
+      { id: '3', name: 'Adobe Creative', amount: 239, category: 'Subskrypcja', freq: 'miesięcznie', date: '2026-12-19', active: true, paid: true, payment: 'Karta', payUrl: '' },
+      { id: '4', name: 'Przegląd techniczny', amount: 200, category: 'Pojazd', freq: 'rocznie', date: '2026-12-21', active: true, paid: true, payment: 'Karta', payUrl: '' },
+      { id: '5', name: 'Karnet na siłownię', amount: 129, category: 'Zdrowie/Sport', freq: 'miesięcznie', date: '2026-12-17', active: true, paid: false, payment: 'Polecenie zapłaty', payUrl: '' },
+      { id: '6', name: 'Abonament telefoniczny', amount: 79, category: 'Subskrypcja', freq: 'miesięcznie', date: '2026-12-24', active: true, paid: false, payment: 'Przelew', payUrl: '' },
+      { id: '7', name: 'Netflix', amount: 49, category: 'Subskrypcja', freq: 'miesięcznie', date: '2026-12-18', active: true, paid: true, payment: 'Karta', payUrl: '' },
+      { id: '8', name: 'Abonament RTV', amount: 27.30, category: 'Media', freq: 'miesięcznie', date: '2026-12-28', active: true, paid: false, payment: 'Przelew', payUrl: '' },
+      { id: '9', name: 'Spotify Family', amount: 23.99, category: 'Subskrypcja', freq: 'miesięcznie', date: '2026-12-20', active: true, paid: false, payment: 'Karta', payUrl: '' },
+      { id: '10', name: 'Kanał YouTube Premium', amount: 25.99, category: 'Subskrypcja', freq: 'miesięcznie', date: '2026-11-15', active: false, paid: false, payment: 'Karta', payUrl: '' }
     ];
 
     const DEFAULT_INCOMES = [
@@ -415,7 +423,7 @@
       t.textContent = msg;
       t.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
     }
 
     function getDaysUntil(dateStr) {
@@ -438,11 +446,13 @@
         const amt = Number(inc.amount) || 0;
         if (mode === 'year') {
           if (inc.freq === 'miesięcznie') total += amt * 12;
+          else if (inc.freq === 'co 2 miesiące') total += amt * 6;
           else if (inc.freq === 'kwartalnie') total += amt * 4;
           else if (inc.freq === 'rocznie') total += amt;
           else if (inc.freq === 'jednorazowo' && inc.date.startsWith(yearStr)) total += amt;
         } else {
           if (inc.freq === 'miesięcznie') total += amt;
+          else if (inc.freq === 'co 2 miesiące') total += amt / 2;
           else if (inc.freq === 'kwartalnie') total += amt / 3;
           else if (inc.freq === 'rocznie') total += amt / 12;
           else if (inc.freq === 'jednorazowo' && inc.date.startsWith(monthPrefix)) total += amt;
@@ -450,6 +460,48 @@
       });
 
       return total;
+    }
+
+    // Przejście do płatności
+    function goToPayment(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      if (item.payUrl && item.payUrl.startsWith('http')) {
+        window.open(item.payUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(String(item.amount).replace('.', ',')).catch(() => {});
+        }
+        showToast(`Forma: ${item.payment || 'Przelew'} • Skopiowano kwotę ${formatPLN(item.amount, true)} PLN`);
+      }
+    }
+
+    // Gest przesunięcia palcem w prawo (swipe right)
+    let touchStartX = 0;
+    let activeSwipeEl = null;
+
+    function handleSwipeStart(e, el) {
+      touchStartX = e.touches[0].clientX;
+      if (activeSwipeEl && activeSwipeEl !== el) {
+        activeSwipeEl.style.transform = 'translateX(0px)';
+      }
+      activeSwipeEl = el;
+    }
+
+    function handleSwipeMove(e, el) {
+      const diff = e.touches[0].clientX - touchStartX;
+      if (diff > 0 && diff <= 115) {
+        el.style.transform = `translateX(${diff}px)`;
+      }
+    }
+
+    function handleSwipeEnd(e, el) {
+      const diff = e.changedTouches[0].clientX - touchStartX;
+      if (diff > 55) {
+        el.style.transform = 'translateX(104px)';
+      } else {
+        el.style.transform = 'translateX(0px)';
+      }
     }
 
     function updateNav() {
@@ -682,7 +734,7 @@
       render();
     }
 
-    /* WIDOK 3: STATYSTYKI + BILANS DOCHODÓW */
+    /* WIDOK 3: STATYSTYKI + BILANS DOCHODÓW + SWIPE PŁATNOŚCI */
     function renderStats() {
       const yearStr = String(state.statsYear);
       const monthPrefix = `${yearStr}-${String(state.statsMonth + 1).padStart(2, '0')}`;
@@ -727,26 +779,35 @@
       const rowsHtml = relevant.map(item => {
         const cat = CATEGORIES[item.category] || CATEGORIES['Media'];
         const barW = Math.max(10, Math.round((Number(item.amount) / maxItem) * 100));
+        const payLabel = item.payment || 'Przelew';
         return `
-          <button onclick="openDetailModal('${item.id}')" class="w-full text-left py-2.5 group">
-            <div class="flex items-center justify-between mb-1.5">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
-                <span class="text-[15px] font-semibold text-gray-800 truncate group-hover:text-brand transition">${item.name}</span>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                ${item.paid ? `
-                  <span class="w-5 h-5 rounded-full bg-paid text-white flex items-center justify-center">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                  </span>
-                ` : ''}
-                <span class="text-[15px] font-bold text-gray-900">${formatPLN(item.amount)}</span>
-              </div>
+          <div class="relative overflow-hidden rounded-2xl">
+            <button onclick="goToPayment('${item.id}')" class="absolute left-0 top-0 bottom-0 w-[100px] bg-brand text-white flex flex-col items-center justify-center rounded-l-2xl text-[11px] font-bold px-1 active:bg-brand-light">
+              <span>${payLabel}</span>
+              <span class="opacity-80 font-medium">Zapłać ↗</span>
+            </button>
+            <div class="relative bg-white transition-transform duration-200 z-10" ontouchstart="handleSwipeStart(event, this)" ontouchmove="handleSwipeMove(event, this)" ontouchend="handleSwipeEnd(event, this)">
+              <button onclick="openDetailModal('${item.id}')" class="w-full text-left py-2.5 px-1 group">
+                <div class="flex items-center justify-between mb-1.5">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
+                    <span class="text-[15px] font-semibold text-gray-800 truncate group-hover:text-brand transition">${item.name}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${item.paid ? `
+                      <span class="w-5 h-5 rounded-full bg-paid text-white flex items-center justify-center">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                      </span>
+                    ` : ''}
+                    <span class="text-[15px] font-bold text-gray-900">${formatPLN(item.amount)}</span>
+                  </div>
+                </div>
+                <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-300 ${item.paid ? 'bg-paid' : 'bg-brand'}" style="width:${barW}%"></div>
+                </div>
+              </button>
             </div>
-            <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-              <div class="h-full rounded-full transition-all duration-300 ${item.paid ? 'bg-paid' : 'bg-brand'}" style="width:${barW}%"></div>
-            </div>
-          </button>
+          </div>
         `;
       }).join('');
 
@@ -778,7 +839,7 @@
             <button onclick="state.statsMode='year'; render()" class="py-2 rounded-full text-sm font-semibold transition-all ${state.statsMode==='year' ? 'bg-[#1A1A1A] text-white shadow' : 'text-gray-700'}">Rok</button>
           </div>
 
-          <!-- NOWA KARTA: BILANS WPŁYWY VS WYDATKI -->
+          <!-- KARTA: BILANS WPŁYWY VS WYDATKI -->
           <div class="bg-white rounded-[28px] p-5 shadow-card space-y-3">
             <div class="flex items-center justify-between">
               <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400">Bilans (${state.statsMode === 'year' ? state.statsYear : MONTHS_FULL[state.statsMonth]})</h2>
@@ -837,6 +898,8 @@
             <div class="flex items-end gap-1.5 pt-2 border-b border-gray-100 pb-3">
               ${barsHtml}
             </div>
+
+            <p class="text-[11px] text-gray-400 text-center -mb-2">Przesuń wiersz w prawo, aby przejść do płatności →</p>
 
             <div class="divide-y divide-gray-50">
               ${rowsHtml || '<p class="text-center text-sm text-gray-400 py-4">Brak aktywnych zobowiązań w tym okresie.</p>'}
@@ -976,6 +1039,7 @@
       let yearlyCost = Number(item.amount);
       if (item.freq === 'rocznie') { monthlyCost = item.amount / 12; yearlyCost = item.amount; }
       else if (item.freq === 'miesięcznie') { monthlyCost = item.amount; yearlyCost = item.amount * 12; }
+      else if (item.freq === 'co 2 miesiące') { monthlyCost = item.amount / 2; yearlyCost = item.amount * 6; }
       else if (item.freq === 'kwartalnie') { monthlyCost = item.amount / 3; yearlyCost = item.amount * 4; }
       else if (item.freq === 'tygodniowo') { monthlyCost = item.amount * 4.33; yearlyCost = item.amount * 52; }
 
@@ -1020,7 +1084,7 @@
         <div class="bg-white rounded-3xl p-4 shadow-card mb-4">
           <div class="flex items-center justify-between">
             <p class="text-xs font-semibold text-gray-400 uppercase">Koszt cyklu</p>
-            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-700">${payMethod}</span>
+            <button onclick="goToPayment('${item.id}')" class="text-[11px] font-bold px-3 py-1 rounded-full bg-brand text-white shadow-sm hover:bg-brand-light active:scale-95 transition">Zapłać: ${payMethod} ↗</button>
           </div>
           <p class="text-3xl font-extrabold text-gray-900 mt-0.5">${formatPLN(item.amount, true)} PLN</p>
           <p class="text-xs text-gray-500 mb-3">${item.freq}</p>
@@ -1134,12 +1198,14 @@
         document.getElementById('f-category').value = item.category;
         document.getElementById('f-freq').value = item.freq;
         document.getElementById('f-payment').value = item.payment || 'Przelew';
+        document.getElementById('f-payurl').value = item.payUrl || '';
         document.getElementById('f-active').checked = item.active;
         document.getElementById('f-paid').checked = item.paid;
       } else {
         title.textContent = forceType === 'income' ? 'Nowy dochód' : 'Nowe zobowiązanie';
         document.getElementById('f-id').value = '';
         document.getElementById('f-date').value = '2026-12-20';
+        document.getElementById('f-payurl').value = '';
         document.getElementById('f-active').checked = true;
         document.getElementById('f-paid').checked = false;
       }
@@ -1196,6 +1262,7 @@
           category: document.getElementById('f-category').value,
           freq: document.getElementById('f-freq').value,
           payment: document.getElementById('f-payment').value,
+          payUrl: document.getElementById('f-payurl').value.trim(),
           active: document.getElementById('f-active').checked,
           paid: document.getElementById('f-paid').checked
         };
