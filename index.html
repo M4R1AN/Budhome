@@ -85,7 +85,7 @@
   <div class="w-full max-w-[440px] min-h-screen sm:min-h-[844px] sm:rounded-[40px] bg-bgapp relative flex flex-col sm:shadow-2xl overflow-hidden">
 
     <!-- Toast -->
-    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] hidden px-4 py-2.5 rounded-full bg-gray-900 text-white text-sm font-medium shadow-lg transition-all"></div>
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[120] hidden px-4 py-2.5 rounded-full bg-gray-900 text-white text-sm font-medium shadow-lg transition-all text-center max-w-[90%]"></div>
 
     <!-- Główna zawartość -->
     <main id="app-content" class="flex-1 overflow-y-auto pb-36 px-4 pt-5 no-scrollbar"></main>
@@ -130,6 +130,11 @@
       </button>
     </div>
 
+    <!-- MODAL: Wybór formy płatności (otwierany po swipe) -->
+    <div id="pay-modal" class="fixed sm:absolute inset-0 z-[70] hidden bg-black/45 backdrop-blur-[2px] flex items-end justify-center">
+      <div id="pay-modal-body" class="w-full max-h-[85%] bg-white rounded-t-[32px] overflow-y-auto p-5 pb-8 animate-modal shadow-2xl no-scrollbar"></div>
+    </div>
+
     <!-- MODAL: Szczegóły zobowiązania -->
     <div id="detail-modal" class="fixed sm:absolute inset-0 z-50 hidden bg-black/40 backdrop-blur-[2px] flex items-end justify-center">
       <div id="detail-modal-body" class="w-full max-h-[92%] bg-bgapp rounded-t-[32px] overflow-y-auto p-5 pb-8 animate-modal shadow-2xl no-scrollbar"></div>
@@ -145,7 +150,6 @@
           </button>
         </div>
 
-        <!-- Przełącznik: Wydatek / Dochód -->
         <div class="bg-gray-100 p-1 rounded-2xl grid grid-cols-2 mb-4">
           <button type="button" id="type-btn-expense" onclick="setFormType('expense')" class="py-2 rounded-xl text-sm font-semibold transition-all bg-white text-gray-900 shadow-sm">Wydatek / Rachunek</button>
           <button type="button" id="type-btn-income" onclick="setFormType('income')" class="py-2 rounded-xl text-sm font-semibold transition-all text-gray-500">Wpływ / Dochód</button>
@@ -204,9 +208,8 @@
               </div>
             </div>
 
-            <!-- Szybka forma płatności -->
             <div>
-              <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Forma płatności</label>
+              <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Domyślna forma płatności</label>
               <select id="f-payment" class="w-full px-3.5 py-3 rounded-2xl bg-gray-50 border border-gray-200 focus:border-brand outline-none text-sm font-medium">
                 <option value="Przelew">Przelew bankowy</option>
                 <option value="BLIK">BLIK</option>
@@ -217,7 +220,6 @@
               </select>
             </div>
 
-            <!-- Link do płatności -->
             <div>
               <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Link do płatności (opcjonalnie)</label>
               <input type="url" id="f-payurl" placeholder="https://..." class="w-full px-4 py-3 rounded-2xl bg-gray-50 border border-gray-200 focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none text-sm font-medium" />
@@ -263,7 +265,7 @@
               </div>
             </div>
             <p class="text-xs text-gray-500 bg-emerald-50 border border-emerald-100 rounded-2xl p-3">
-              Wpisany dochód z umowy o pracę lub dodatkowy automatycznie przeliczy Twój bilans miesięczny i roczny w zakładce <b>Statystyki</b>.
+              Wpisany dochód automatycznie przeliczy Twój bilans miesięczny i roczny w zakładce <b>Statystyki</b>.
             </p>
           </div>
 
@@ -290,6 +292,15 @@
   </div>
 
   <script>
+    const PAYMENT_METHODS = [
+      { id: 'Przelew', label: 'Przelew bankowy', desc: 'Skopiuj kwotę i otwórz bank', icon: '🏦' },
+      { id: 'BLIK', label: 'BLIK', desc: 'Szybka płatność kodem BLIK', icon: '📱' },
+      { id: 'Karta', label: 'Karta płatnicza', desc: 'Visa / Mastercard / Apple Pay', icon: '💳' },
+      { id: 'Polecenie zapłaty', label: 'Polecenie zapłaty', desc: 'Pobierane automatycznie z konta', icon: '🔄' },
+      { id: 'Revolut / PayPal', label: 'Revolut / PayPal', desc: 'Płatność przez portfel online', icon: '🌍' },
+      { id: 'Gotówka', label: 'Gotówka', desc: 'Rozliczenie gotówkowe', icon: '💵' }
+    ];
+
     const CATEGORIES = {
       'Ubezpieczenie': {
         color: '#2563EB', bg: '#EFF6FF',
@@ -423,7 +434,7 @@
       t.textContent = msg;
       t.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
     }
 
     function getDaysUntil(dateStr) {
@@ -436,7 +447,6 @@
       return `${diff}d`;
     }
 
-    // Przeliczanie dochodu na skalę roczną / miesięczną
     function getIncomeTotals(mode, year, month) {
       const yearStr = String(year);
       const monthPrefix = `${yearStr}-${String(month + 1).padStart(2, '0')}`;
@@ -462,21 +472,104 @@
       return total;
     }
 
-    // Przejście do płatności
-    function goToPayment(id) {
+    /* =========================================================================
+       OKIENKO WYBORU PŁATNOŚCI (OTWIERANE PO SWIPE W PRAWO LUB Z DETALI)
+       ========================================================================= */
+    function openPayModal(id) {
       const item = state.items.find(i => i.id === id);
       if (!item) return;
-      if (item.payUrl && item.payUrl.startsWith('http')) {
-        window.open(item.payUrl, '_blank', 'noopener,noreferrer');
-      } else {
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText(String(item.amount).replace('.', ',')).catch(() => {});
-        }
-        showToast(`Forma: ${item.payment || 'Przelew'} • Skopiowano kwotę ${formatPLN(item.amount, true)} PLN`);
+
+      // Zamknij otwarty swipe jeśli jest
+      if (activeSwipeEl) {
+        activeSwipeEl.style.transform = 'translateX(0px)';
+        activeSwipeEl = null;
       }
+
+      const currentMethod = item.payment || 'Przelew';
+      const body = document.getElementById('pay-modal-body');
+
+      body.innerHTML = `
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Wybierz sposób zapłaty</p>
+            <h2 class="text-xl font-extrabold text-gray-900 mt-0.5">${item.name}</h2>
+          </div>
+          <button onclick="closePayModal()" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">✕</button>
+        </div>
+
+        <div class="bg-brand-soft/60 border border-brand/15 rounded-2xl p-3.5 mb-4 flex items-center justify-between">
+          <span class="text-xs font-semibold text-gray-600">Kwota do zapłaty</span>
+          <span class="text-xl font-extrabold text-brand">${formatPLN(item.amount, true)} PLN</span>
+        </div>
+
+        <div class="space-y-2 mb-4">
+          ${PAYMENT_METHODS.map(m => {
+            const isSelected = currentMethod === m.id;
+            return `
+              <button onclick="confirmPaymentChoice('${item.id}', '${m.id}')" class="w-full p-3.5 rounded-2xl border flex items-center justify-between gap-3 text-left transition-all active:scale-[0.985] ${isSelected ? 'border-brand bg-brand-soft/50' : 'border-gray-100 bg-gray-50 hover:bg-gray-100'}">
+                <div class="flex items-center gap-3">
+                  <span class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-xl">${m.icon}</span>
+                  <div>
+                    <p class="text-sm font-bold text-gray-900">${m.label}</p>
+                    <p class="text-[11px] text-gray-500">${m.desc}</p>
+                  </div>
+                </div>
+                <span class="text-xs font-bold ${isSelected ? 'text-brand' : 'text-gray-400'}">${isSelected ? 'Wybrana' : 'Wybierz →'}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        ${item.payUrl && item.payUrl.startsWith('http') ? `
+          <button onclick="window.open('${item.payUrl}', '_blank', 'noopener,noreferrer')" class="w-full py-3.5 rounded-2xl bg-brand text-white font-semibold text-sm shadow-md mb-2">
+            Otwórz link do płatności ↗
+          </button>
+        ` : ''}
+
+        <button onclick="markPaidFromModal('${item.id}')" class="w-full py-3.5 rounded-2xl ${item.paid ? 'bg-gray-100 text-gray-700' : 'bg-paid text-white'} font-semibold text-sm shadow-sm">
+          ${item.paid ? 'Oznacz jako nieopłacone' : '✓ Oznacz jako opłacone'}
+        </button>
+      `;
+
+      document.getElementById('pay-modal').classList.remove('hidden');
     }
 
-    // Gest przesunięcia palcem w prawo (swipe right)
+    function closePayModal() {
+      document.getElementById('pay-modal').classList.add('hidden');
+    }
+
+    function confirmPaymentChoice(id, method) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      item.payment = method;
+      saveItems();
+
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(String(item.amount).replace('.', ',')).catch(() => {});
+      }
+
+      if (item.payUrl && item.payUrl.startsWith('http')) {
+        window.open(item.payUrl, '_blank', 'noopener,noreferrer');
+      }
+
+      render();
+      closePayModal();
+      showToast(`Wybrano: ${method} • Skopiowano ${formatPLN(item.amount, true)} PLN`);
+    }
+
+    function markPaidFromModal(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      item.paid = !item.paid;
+      saveItems();
+      render();
+      closePayModal();
+      showToast(item.paid ? 'Oznaczono jako opłacone ✓' : 'Oznaczono jako nieopłacone');
+    }
+
+    /* =========================================================================
+       GEST PRZESUNIĘCIA PALCEM W PRAWO (SWIPE RIGHT)
+       ========================================================================= */
     let touchStartX = 0;
     let activeSwipeEl = null;
 
@@ -495,10 +588,15 @@
       }
     }
 
-    function handleSwipeEnd(e, el) {
+    function handleSwipeEnd(e, el, itemId) {
       const diff = e.changedTouches[0].clientX - touchStartX;
-      if (diff > 55) {
-        el.style.transform = 'translateX(104px)';
+      if (diff > 85) {
+        // Mocny swipe w prawo od razu otwiera okienko wyboru płatności
+        el.style.transform = 'translateX(0px)';
+        openPayModal(itemId);
+      } else if (diff > 45) {
+        // Krótki swipe odsłania przycisk „Zapłać”
+        el.style.transform = 'translateX(96px)';
       } else {
         el.style.transform = 'translateX(0px)';
       }
@@ -605,6 +703,8 @@
             </button>
           </div>
 
+          <p class="text-[11px] text-gray-400 px-1 -mb-1">Przesuń pozycję w prawo → wybór płatności</p>
+
           <div class="space-y-2.5">
             ${listItems.length ? listItems.map(item => renderItemCard(item)).join('') : `
               <div class="bg-white rounded-3xl p-8 text-center text-gray-400 text-sm shadow-card">
@@ -616,29 +716,41 @@
       `;
     }
 
+    // Karta na liście Główna / Kalendarz z obsługą swipe right -> okienko wyboru płatności
     function renderItemCard(item) {
       const cat = CATEGORIES[item.category] || CATEGORIES['Media'];
       const daysText = getDaysUntil(item.date);
       const payLabel = item.payment || 'Przelew';
       return `
-        <button onclick="openDetailModal('${item.id}')" class="w-full bg-white rounded-2xl p-3.5 shadow-card flex items-center justify-between gap-3 text-left active:scale-[0.985] transition-all border border-transparent hover:border-gray-100">
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style="background:${cat.bg}; color:${cat.color}">
-              ${cat.icon}
-            </div>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <p class="font-semibold text-[15px] text-gray-900 truncate">${item.name}</p>
-                ${item.paid ? `<span class="w-4 h-4 rounded-full bg-paid text-white flex items-center justify-center shrink-0"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>` : ''}
+        <div class="relative overflow-hidden rounded-2xl shadow-card bg-brand">
+          <button onclick="openPayModal('${item.id}')" class="absolute left-0 top-0 bottom-0 w-[96px] bg-brand text-white flex flex-col items-center justify-center text-[11px] font-bold px-1 active:bg-brand-light">
+            <span class="text-base leading-none mb-0.5">💳</span>
+            <span>Zapłać</span>
+          </button>
+          <div class="relative bg-white rounded-2xl transition-transform duration-200 z-10"
+               ontouchstart="handleSwipeStart(event, this)"
+               ontouchmove="handleSwipeMove(event, this)"
+               ontouchend="handleSwipeEnd(event, this, '${item.id}')">
+            <button onclick="openDetailModal('${item.id}')" class="w-full p-3.5 flex items-center justify-between gap-3 text-left active:scale-[0.985] transition-all">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style="background:${cat.bg}; color:${cat.color}">
+                  ${cat.icon}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <p class="font-semibold text-[15px] text-gray-900 truncate">${item.name}</p>
+                    ${item.paid ? `<span class="w-4 h-4 rounded-full bg-paid text-white flex items-center justify-center shrink-0"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>` : ''}
+                  </div>
+                  <p class="text-xs text-gray-500 mt-0.5 truncate">${item.date} • <span class="font-medium ${daysText==='Dziś' ? 'text-brand' : 'text-gray-400'}">${daysText}</span> • <span class="text-gray-400">${payLabel}</span></p>
+                </div>
               </div>
-              <p class="text-xs text-gray-500 mt-0.5 truncate">${item.date} • <span class="font-medium ${daysText==='Dziś' ? 'text-brand' : 'text-gray-400'}">${daysText}</span> • <span class="text-gray-400">${payLabel}</span></p>
-            </div>
+              <div class="text-right shrink-0">
+                <p class="font-bold text-[15px] text-gray-900">${formatPLN(item.amount)} PLN</p>
+                <p class="text-xs text-gray-400 mt-0.5">${item.freq}</p>
+              </div>
+            </button>
           </div>
-          <div class="text-right shrink-0">
-            <p class="font-bold text-[15px] text-gray-900">${formatPLN(item.amount)} PLN</p>
-            <p class="text-xs text-gray-400 mt-0.5">${item.freq}</p>
-          </div>
-        </button>
+        </div>
       `;
     }
 
@@ -715,6 +827,8 @@
             </div>
           </div>
 
+          <p class="text-[11px] text-gray-400 px-1 -mb-1">Przesuń pozycję w prawo → wybór płatności</p>
+
           <div class="space-y-2.5">
             ${displayItems.length ? displayItems.map(item => renderItemCard(item)).join('') : `
               <div class="bg-white rounded-2xl p-6 text-center text-sm text-gray-400 shadow-card">
@@ -734,7 +848,7 @@
       render();
     }
 
-    /* WIDOK 3: STATYSTYKI + BILANS DOCHODÓW + SWIPE PŁATNOŚCI */
+    /* WIDOK 3: STATYSTYKI + BILANS DOCHODÓW + SWIPE DO OKIENKA PŁATNOŚCI */
     function renderStats() {
       const yearStr = String(state.statsYear);
       const monthPrefix = `${yearStr}-${String(state.statsMonth + 1).padStart(2, '0')}`;
@@ -779,14 +893,16 @@
       const rowsHtml = relevant.map(item => {
         const cat = CATEGORIES[item.category] || CATEGORIES['Media'];
         const barW = Math.max(10, Math.round((Number(item.amount) / maxItem) * 100));
-        const payLabel = item.payment || 'Przelew';
         return `
           <div class="relative overflow-hidden rounded-2xl">
-            <button onclick="goToPayment('${item.id}')" class="absolute left-0 top-0 bottom-0 w-[100px] bg-brand text-white flex flex-col items-center justify-center rounded-l-2xl text-[11px] font-bold px-1 active:bg-brand-light">
-              <span>${payLabel}</span>
-              <span class="opacity-80 font-medium">Zapłać ↗</span>
+            <button onclick="openPayModal('${item.id}')" class="absolute left-0 top-0 bottom-0 w-[96px] bg-brand text-white flex flex-col items-center justify-center rounded-l-2xl text-[11px] font-bold px-1 active:bg-brand-light">
+              <span class="text-base leading-none mb-0.5">💳</span>
+              <span>Zapłać</span>
             </button>
-            <div class="relative bg-white transition-transform duration-200 z-10" ontouchstart="handleSwipeStart(event, this)" ontouchmove="handleSwipeMove(event, this)" ontouchend="handleSwipeEnd(event, this)">
+            <div class="relative bg-white transition-transform duration-200 z-10"
+                 ontouchstart="handleSwipeStart(event, this)"
+                 ontouchmove="handleSwipeMove(event, this)"
+                 ontouchend="handleSwipeEnd(event, this, '${item.id}')">
               <button onclick="openDetailModal('${item.id}')" class="w-full text-left py-2.5 px-1 group">
                 <div class="flex items-center justify-between mb-1.5">
                   <div class="flex items-center gap-2 min-w-0">
@@ -899,7 +1015,7 @@
               ${barsHtml}
             </div>
 
-            <p class="text-[11px] text-gray-400 text-center -mb-2">Przesuń wiersz w prawo, aby przejść do płatności →</p>
+            <p class="text-[11px] text-gray-400 text-center -mb-2">Przesuń wiersz w prawo → okienko wyboru płatności</p>
 
             <div class="divide-y divide-gray-50">
               ${rowsHtml || '<p class="text-center text-sm text-gray-400 py-4">Brak aktywnych zobowiązań w tym okresie.</p>'}
@@ -1084,7 +1200,7 @@
         <div class="bg-white rounded-3xl p-4 shadow-card mb-4">
           <div class="flex items-center justify-between">
             <p class="text-xs font-semibold text-gray-400 uppercase">Koszt cyklu</p>
-            <button onclick="goToPayment('${item.id}')" class="text-[11px] font-bold px-3 py-1 rounded-full bg-brand text-white shadow-sm hover:bg-brand-light active:scale-95 transition">Zapłać: ${payMethod} ↗</button>
+            <button onclick="openPayModal('${item.id}')" class="text-[11px] font-bold px-3 py-1 rounded-full bg-brand text-white shadow-sm hover:bg-brand-light active:scale-95 transition">Zmień / Zapłać: ${payMethod}</button>
           </div>
           <p class="text-3xl font-extrabold text-gray-900 mt-0.5">${formatPLN(item.amount, true)} PLN</p>
           <p class="text-xs text-gray-500 mb-3">${item.freq}</p>
@@ -1310,7 +1426,7 @@
         : '<p class="text-center text-xs text-gray-400 py-4">Brak wyników</p>';
     }
 
-    ['detail-modal', 'form-modal', 'search-modal'].forEach(mid => {
+    ['pay-modal', 'detail-modal', 'form-modal', 'search-modal'].forEach(mid => {
       document.getElementById(mid).addEventListener('click', e => {
         if (e.target.id === mid) document.getElementById(mid).classList.add('hidden');
       });
